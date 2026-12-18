@@ -1,5 +1,11 @@
 # EMBERCOURT — 60-card draft, 5 rivals, 15 relics, boss Phase 2
 
+![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)
+![rank](https://make.fun/badge/best-card-game-20261218-0000/hioraeriska/best-card-game-20261218-v10/rank.svg)
+![reward](https://make.fun/badge/best-card-game-20261218-0000/hioraeriska/best-card-game-20261218-v10/reward.svg)
+
+https://make.fun/c/best-card-game-20261218-0000
+
 ![Genre](https://img.shields.io/badge/genre-roguelite%20deckbuilder-orange)
 ![Players](https://img.shields.io/badge/players-1%20vs%20court-green)
 ![Platform](https://img.shields.io/badge/platform-browser%20offline-blue)
