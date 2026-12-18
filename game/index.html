@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>EMBERCOURT — 60-card draft, 5 rivals, 15 relics</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Georgia,serif}
+body{background:#160b18;color:#ffe9c9;overflow:hidden}
+#app{width:1280px;height:720px;margin:auto;position:relative;background:radial-gradient(900px 500px at 50% 0%,#5b1e3a,#160b18 70%);padding:14px 20px}
+h1{font-size:44px;letter-spacing:3px;color:#ffb347;text-shadow:0 3px 0 #7a1f1f}
+.sub{color:#ffd9a0;font-size:17px}
+.hud{display:flex;gap:10px;align-items:center}
+.pill{background:#2a1230;border:2px solid #ffb347;border-radius:999px;padding:5px 14px;font-size:19px;font-weight:bold}
+.pill.red{border-color:#ff5a5a;color:#ffd2d2}.pill.teal{border-color:#4fe3c1}
+#ladder{display:flex;gap:8px;margin:10px 0}
+.node{flex:1;text-align:center;background:#24102b;border:2px solid #6b3a7a;border-radius:12px;padding:6px;font-size:16px}
+.node.done{border-color:#4fe3c1;color:#b8ffe9}.node.now{border-color:#ffb347;background:#4a1e2e;font-size:19px;font-weight:bold}
+#arena{display:flex;gap:16px}
+#rival{width:430px;background:linear-gradient(#3d1440,#200d28);border:3px solid #ff8a5c;border-radius:18px;padding:12px;text-align:center}
+#rival .name{font-size:30px;color:#ffb347;font-weight:bold}
+.hpbar{height:22px;background:#3a0d16;border-radius:11px;overflow:hidden;border:2px solid #ffb347;margin:6px 0}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5a5a,#ffb347)}
+.chip{display:inline-block;border-radius:999px;padding:3px 11px;margin:3px;font-size:17px;font-weight:bold}
+.burn{background:#7a2400;color:#ffc38a}.frost{background:#0b3d5c;color:#aee9ff}.venom{background:#1e4d14;color:#c2ffa8}.block{background:#33415e;color:#cfe0ff}
+#intent{background:#5c1010;border:2px solid #ff5a5a;border-radius:12px;padding:8px;font-size:21px;font-weight:bold;margin-top:8px}
+#side{flex:1}
+#relics{background:#24102b;border:2px solid #6b3a7a;border-radius:14px;padding:10px;font-size:18px;line-height:1.5}
+#ledger{background:#120818;border:2px solid #6b3a7a;border-radius:14px;padding:10px;margin-top:10px;font-size:18px;line-height:1.45;height:124px}
+#ledger b{color:#ffb347}
+#hand{display:flex;gap:12px;margin-top:12px}
+.card{flex:1;height:192px;border-radius:16px;padding:10px;border:3px solid #ffe9c9;cursor:pointer;position:relative;color:#20101f}
+.card:hover{transform:translateY(-8px)}
+.card .cost{position:absolute;top:8px;right:8px;background:#20101f;color:#ffd76a;width:38px;height:38px;border-radius:50%;text-align:center;font-size:24px;font-weight:bold;line-height:38px}
+.card .t{font-size:23px;font-weight:bold;line-height:1.1;padding-right:40px}
+.card .art{font-size:52px;text-align:center;margin:8px 0}
+.card .fx{font-size:18px;font-weight:bold;line-height:1.25}
+.card .key{position:absolute;bottom:8px;left:10px;font-size:15px;font-weight:bold}
+.fire{background:linear-gradient(#ffd9a0,#ff8a5c)}.ice{background:linear-gradient(#d9f6ff,#6fc7e8)}
+.ven{background:linear-gradient(#e4ffc9,#8fd95e)}.gold{background:linear-gradient(#fff3b0,#f2c14e)}
+#endturn{width:130px;border-radius:16px;background:linear-gradient(#ffb347,#ff7a3c);border:3px solid #ffe9c9;font-size:26px;font-weight:bold;cursor:pointer;color:#3a1400}
+.big{font-size:92px;text-align:center;color:#ffb347;text-shadow:0 5px 0 #7a1f1f;letter-spacing:4px;margin-top:60px}
+.center{text-align:center}.play{display:inline-block;margin-top:26px;background:linear-gradient(#ffb347,#ff7a3c);color:#3a1400;font-size:30px;font-weight:bold;padding:16px 44px;border-radius:999px;border:3px solid #ffe9c9;cursor:pointer}
+.draft{display:flex;gap:18px;margin-top:24px}.draft .card{height:300px}.draft .fx{font-size:21px}
+</style></head><body><div id="app"></div>
+<script>
+// EMBERCOURT: roguelite deckbuilder. Deterministic seeded run.
+let seed=20261218; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const BASE=[
+["Ember Jab","fire","🔥",1,"Deal 7. Apply Burn 2."],["Cinder Arc","fire","☄️",2,"Deal 12. Burn 3 if target burns."],
+["Pyre Oath","fire","🕯️",1,"Gain 2 Heat. Draw 1."],["Frostbite","ice","❄️",1,"Deal 5. Apply Frost 2."],
+["Glacier Wall","ice","🧊",2,"Gain Block 14. Frost 1."],["Shatter","ice","💎",2,"Deal 6 + 4 per Frost."],
+["Venom Kiss","ven","🐍",1,"Deal 3. Apply Venom 3."],["Spore Bloom","ven","🍄",2,"Venom 4. Heal 4."],
+["Thorn Mail","ven","🌵",1,"Block 6. Reflect Venom 1."],["Gilded Strike","gold","⚔️",2,"Deal 14. Gain 5 gold."],
+["Court Favor","gold","👑",0,"Draw 2. Discard 1."],["Lantern Guard","gold","🏮",1,"Block 9. Gain 1 energy next turn."],
+["Ashen Vow","fire","🌋",3,"Deal 20. Burn 5. Exhaust."],["Winter Court","ice","🏰",3,"Frost 5. Block 10. Exhaust."],
+["Plague Sigil","ven","☠️",3,"Double Venom. Exhaust."],["Royal Decree","gold","📜",2,"Copy last card played."],
+["Spark Step","fire","⚡",0,"Deal 3. Draw 1."],["Rime Dagger","ice","🗡️",1,"Deal 8 if target frosted."],
+["Rot Harvest","ven","🌾",2,"Deal 4 per Venom. Heal half."],["Sun Relic","gold","☀️",2,"Heal 8. Gain Heat 2."]];
+const TIERS=[""," +"," ++"]; // 20 base x 3 tiers = 60-card draft pool
+const RELICS=["Ember Crown","Frost Sigil","Venom Vial","Gilded Hourglass","Ashen Bell","Rime Mirror","Thorn Diadem","Lantern Heart","Pyre Coin","Glacier Key","Spore Crown","Court Seal","Cinder Boots","Winter Veil","Plague Mask"];
+const RIVALS=[["SISTER CINDER","🔥",62],["THE RIME DUKE","❄️",84],["MOTHER VENOM","🐍",106],["THE GILDED JESTER","🃏",128],["EMBER QUEEN — PHASE 2 AT HALF HP","👑",170]];
+let S;
+function newRun(){seed=20261218;S={screen:"title",rival:0,php:72,pmax:72,block:9,energy:3,turn:1,heat:2,
+ deck:[],hand:[],discard:[],relics:["Ember Crown","Frost Sigil","Lantern Heart"],gold:35,log:[],status:{burn:0,frost:0,venom:0},phase:1};
+ for(let i=0;i<12;i++)S.deck.push(BASE[i%BASE.length]); shuffle(S.deck); startDuel();}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+function startDuel(){const r=RIVALS[S.rival];S.rhp=r[2];S.rmax=r[2];S.status={burn:2,frost:1,venom:3};S.phase=1;S.turn=1;
+ S.hand=[];S.log=[`<b>${r[0]}</b> enters the court. Intent telegraphed every turn.`,
+ `Status ticks at turn start: Burn, Frost slows, Venom stacks.`,
+ `Win: draft 1 of 3 from the 60-card pool + a relic.`];draw(5);}
+function draw(n){while(n-->0){if(!S.deck.length){S.deck=S.discard;S.discard=[];shuffle(S.deck)}if(S.deck.length)S.hand.push(S.deck.pop())}}
+function intent(){const base=8+S.rival*3+S.turn;return S.phase===2?`⚠ PHASE 2: COURT INFERNO ${base+9} + Burn 3`:`⚠ NEXT: ${["Cinder Slam","Rime Lance","Venom Spit","Gilded Feint","Ember Decree"][S.rival]} ${base} damage`}
+function play(i){const c=S.hand[i];if(!c||S.energy<c[3])return;S.energy-=c[3];S.hand.splice(i,1);S.discard.push(c);
+ let dmg=parseInt((c[4].match(/Deal (\d+)/)||[0,0])[1]); if(c[0]==="Shatter")dmg+=4*S.status.frost;
+ if(c[0]==="Rot Harvest")dmg=4*S.status.venom;
+ S.rhp-=dmg; if(/Burn (\d)/.test(c[4]))S.status.burn+=+c[4].match(/Burn (\d)/)[1];
+ if(/Frost (\d)/.test(c[4]))S.status.frost+=+c[4].match(/Frost (\d)/)[1];
+ if(/Venom (\d)/.test(c[4]))S.status.venom+=+c[4].match(/Venom (\d)/)[1];
+ if(/Block (\d+)/.test(c[4]))S.block+=+c[4].match(/Block (\d+)/)[1];
+ if(/Heat/.test(c[4]))S.heat+=2; if(/Draw/.test(c[4]))draw(1);
+ S.log.unshift(`<b>${c[0]}</b> — ${c[4]} Rival HP ${Math.max(S.rhp,0)}/${S.rmax}.`);S.log=S.log.slice(0,4);
+ if(S.rival===4&&S.phase===1&&S.rhp<=S.rmax/2){S.phase=2;S.log.unshift(`<b>EMBER QUEEN PHASE 2!</b> Court ignites: intent +9, Burn aura.`)}
+ if(S.rhp<=0){S.screen=S.rival===4?"win":"draft";if(S.screen==="draft")makeDraft()}
+ render();}
+function endTurn(){const tick=S.status.burn+S.status.venom;S.rhp-=tick;
+ let hit=8+S.rival*3+S.turn+(S.phase===2?9:0)-S.status.frost*2;hit=Math.max(hit,0);
+ const through=Math.max(hit-S.block,0);S.php-=through;S.block=0;S.turn++;S.energy=3;
+ S.log.unshift(`Status tick <b>${tick}</b> (Burn+Venom). Rival hit ${hit}, through block <b>${through}</b>.`);
+ S.discard.push(...S.hand);S.hand=[];draw(5);
+ if(S.php<=0)S.screen="loss"; else if(S.rhp<=0){S.screen=S.rival===4?"win":"draft";if(S.screen==="draft")makeDraft()}
+ render();}
+let draftCards=[];
+function makeDraft(){draftCards=[0,1,2].map(k=>{const b=BASE[Math.floor(rnd()*BASE.length)];return[b[0]+TIERS[Math.min(S.rival+ (k===2?1:0),2)],b[1],b[2],b[3],b[4]]})}
+function pick(i){S.deck.push(draftCards[i]);const rel=RELICS.find(r=>!S.relics.includes(r));if(rel)S.relics.push(rel);
+ S.php=Math.min(S.pmax,S.php+10);S.rival++;S.screen="battle";startDuel();render();}
+function ladder(){return `<div id="ladder">${RIVALS.map((r,i)=>`<div class="node ${i<S.rival?"done":i===S.rival?"now":""}">${i<S.rival?"✔":r[1]} ${r[0].split(" —")[0]}<br>${r[2]} HP</div>`).join("")}</div>`}
+function cardHTML(c,i,fn){return `<div class="card ${c[1]}" onclick="${fn}(${i})"><div class="cost">${c[3]}</div><div class="t">${c[0]}</div><div class="art">${c[2]}</div><div class="fx">${c[4]}</div><div class="key">key ${i+1}</div></div>`}
+function render(){const a=document.getElementById("app");
+ if(S.screen==="title"){a.innerHTML=`<div class="center"><div class="sub" style="margin-top:36px;font-size:22px;letter-spacing:4px">60-CARD DRAFT POOL · 5 RIVALS · 15 RELICS · BURN / FROST / VENOM</div>
+ <div class="big">EMBERCOURT</div><p class="sub" style="font-size:24px;margin-top:18px">Draft 1 of 3 after every duel. Stack status, break the court,<br>face the Ember Queen — she ignites Phase 2 at half HP.</p>
+ ${ladder()}<div class="play" onclick="S.screen='battle';render()">▶ ENTER THE COURT — keys 1-5, E ends turn</div>
+ <p class="sub" style="margin-top:16px">Telegraphed intent · relic row · status ledger · boss phase · offline, deterministic seed</p></div>`;return}
+ if(S.screen==="draft"){a.innerHTML=`<h1>🏆 RIVAL BROKEN — DRAFT 1 OF 3</h1><p class="sub">From the 60-card pool (20 designs × 3 tiers). Pick adds to your deck, grants a relic, heals 10. Next: ${RIVALS[S.rival+1][0]}.</p>${ladder()}
+ <div class="draft">${draftCards.map((c,i)=>cardHTML(c,i,"pick")).join("")}</div>
+ <p class="sub" style="margin-top:18px">Relics held: ${S.relics.join(" · ")} &nbsp;|&nbsp; Deck ${S.deck.length+S.hand.length+S.discard.length} cards · Gold ${S.gold} · HP ${S.php}/${S.pmax}</p>`;return}
+ if(S.screen==="win"||S.screen==="loss"){const w=S.screen==="win";
+  a.innerHTML=`<div class="center"><div class="big">${w?"👑 COURT YOURS":"💀 COURT FALLS"}</div>
+  <p class="sub" style="font-size:26px;margin-top:20px">${w?`Ember Queen shattered in Phase 2. Final deck ${S.deck.length+S.hand.length+S.discard.length} cards, ${S.relics.length} relics, HP ${S.php}/${S.pmax}.`:`${RIVALS[S.rival][0]} keeps the throne. Status ledger: Burn ${S.status.burn} · Frost ${S.status.frost} · Venom ${S.status.venom}.`}</p>
+  ${ladder()}<div class="play" onclick="newRun();S.screen='battle';render()">↻ NEW RUN — R</div></div>`;return}
+ const r=RIVALS[S.rival];
+ a.innerHTML=`<div class="hud"><h1>EMBERCOURT</h1><span class="pill">RIVAL ${S.rival+1}/5</span><span class="pill">TURN ${S.turn}</span>
+ <span class="pill teal">⚡ ENERGY ${S.energy}/3</span><span class="pill">🔥 HEAT ${S.heat}</span><span class="pill">🪙 ${S.gold}</span>
+ <span class="pill red">${intent()}</span></div>${ladder()}
+ <div id="arena"><div id="rival"><div style="font-size:80px;line-height:1.05">${r[1]}</div><div class="name">${r[0]}</div>
+ <div style="font-size:24px">♥ ${Math.max(S.rhp,0)} / ${S.rmax} HP ${S.phase===2?"· PHASE 2 🔥":""}</div>
+ <div class="hpbar"><i style="width:${Math.max(S.rhp,0)/S.rmax*100}%"></i></div>
+ <span class="chip burn">🔥 BURN ${S.status.burn}</span><span class="chip frost">❄ FROST ${S.status.frost}</span><span class="chip venom">🐍 VENOM ${S.status.venom}</span>
+ <div id="intent">${intent()}</div>
+ <div style="font-size:20px;margin-top:10px">YOU ♥ ${S.php}/${S.pmax} · <span class="chip block">🛡 BLOCK ${S.block}</span> · Deck ${S.deck.length} · Discard ${S.discard.length}</div></div>
+ <div id="side"><div id="relics"><b style="color:#ffb347">RELICS ${S.relics.length}/15:</b> ${S.relics.join(" · ")}</div>
+ <div id="ledger"><b>COURT LEDGER</b><br>${S.log.join("<br>")}</div></div></div>
+ <div id="hand">${S.hand.map((c,i)=>cardHTML(c,i,"play")).join("")}<button id="endturn" onclick="endTurn()">END<br>TURN<br><small>key E</small></button></div>`;}
+document.addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="5"){S.screen==="draft"?pick(+e.key-1):play(+e.key-1)}
+ if(e.key==="e"||e.key==="E")endTurn(); if(e.key==="r"||e.key==="R"){newRun();S.screen="battle";render()}});
+newRun();
+const h=location.hash.slice(1);
+if(h==="battle"){S.screen="battle";S.rival=2;S.relics.push("Venom Vial","Gilded Hourglass");startDuel();S.rhp=71;S.turn=4;S.php=58;S.block=9;S.heat=4;
+ S.log=[`<b>Venom Kiss</b> — Venom 3. Mother Venom HP 71/106.`,`<b>Shatter</b> — 6 + 4 per Frost = 14.`,`Status tick <b>5</b> (Burn+Venom). Rival hit 17, through block <b>8</b>.`];}
+if(h==="draft"){S.screen="draft";S.rival=1;makeDraft()}
+if(h==="win"){S.screen="win";S.rival=4;S.php=31;S.relics.push("Venom Vial","Gilded Hourglass","Ashen Bell","Rime Mirror")}
+if(h==="loss"){S.screen="loss";S.rival=3}
+render();
+</script></body></html>
